@@ -1,0 +1,46 @@
+# Development overrides — automatically applied by `docker compose up`
+# This file adds hot-reload, debug ports, and developer-friendly settings.
+
+services:
+  api:
+    build:
+      target: build
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      DOTNET_USE_POLLING_FILE_WATCHER: "true"
+      ASPNETCORE_URLS: http://+:8080
+      Logging__LogLevel__Default: Debug
+      Logging__LogLevel__Microsoft.AspNetCore: Information
+    volumes:
+      - ./src/CRM.Api:/src/src/CRM.Api
+      - ./src/CRM.Core:/src/src/CRM.Core
+      - ./src/CRM.Shared:/src/src/CRM.Shared
+      - ./src/CRM.Infrastructure:/src/src/CRM.Infrastructure
+    # Debugger port for Visual Studio / Rider attach
+    ports:
+      - "7001:8080"
+      - "7002:4848"
+    entrypoint:
+      - dotnet
+      - watch
+      - run
+      - --project
+      - src/CRM.Api/
+      - --urls
+      - http://+:8080
+
+  web:
+    build:
+      context: src/CRM.Web
+      dockerfile: Dockerfile
+      target: build
+    volumes:
+      - ./src/CRM.Web:/app
+      - /app/node_modules
+    ports:
+      - "3000:5173"
+    command: ["npm", "run", "dev", "--", "--host", "0.0.0.0", "--port", "5173"]
+
+  db:
+    ports:
+      - "1433:1433"

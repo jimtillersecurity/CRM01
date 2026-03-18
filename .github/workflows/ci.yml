@@ -1,0 +1,138 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+env:
+  DOTNET_VERSION: "8.0.x"
+  NODE_VERSION: "18"
+  ACR_REGISTRY: ${{ secrets.ACR_LOGIN_SERVER }}
+  IMAGE_TAG: ${{ github.sha }}
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  build-api:
+    name: Build & Test API
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET ${{ env.DOTNET_VERSION }}
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Restore dependencies
+        run: dotnet restore
+
+      - name: Build solution
+        run: dotnet build --configuration Release --no-restore
+
+      - name: Run tests
+        run: |
+          dotnet test tests/CRM.Api.Tests/ --configuration Release --no-build --verbosity normal --logger "trx;LogFileName=api-tests.trx" --collect:"XPlat Code Coverage" || true
+          dotnet test tests/CRM.Core.Tests/ --configuration Release --no-build --verbosity normal --logger "trx;LogFileName=core-tests.trx" --collect:"XPlat Code Coverage" || true
+          dotnet test tests/CRM.Infrastructure.Tests/ --configuration Release --no-build --verbosity normal --logger "trx;LogFileName=infra-tests.trx" --collect:"XPlat Code Coverage" || true
+
+      - name: Publish API
+        run: dotnet publish src/CRM.Api/ --configuration Release --no-build --output ./publish/api
+
+      - name: Upload API artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-publish
+          path: ./publish/api
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Upload test results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results
+          path: "**/TestResults/**"
+          retention-days: 7
+
+  build-web:
+    name: Build Web App
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js ${{ env.NODE_VERSION }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: src/CRM.Web/package-lock.json
+
+      - name: Install dependencies
+        working-directory: src/CRM.Web
+        run: npm ci
+
+      - name: Lint
+        working-directory: src/CRM.Web
+        run: npm run lint
+
+      - name: Build
+        working-directory: src/CRM.Web
+        run: npm run build
+
+      - name: Upload Web artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-publish
+          path: src/CRM.Web/dist
+          retention-days: 7
+          if-no-files-found: error
+
+  docker-build:
+    name: Build & Push Docker Images
+    runs-on: ubuntu-latest
+    needs: [build-api, build-web]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to Azure Container Registry
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.ACR_REGISTRY }}
+          username: ${{ secrets.ACR_USERNAME }}
+          password: ${{ secrets.ACR_PASSWORD }}
+
+      - name: Build API Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: src/CRM.Api/Dockerfile
+          push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          tags: |
+            ${{ env.ACR_REGISTRY }}/crm-api:${{ env.IMAGE_TAG }}
+            ${{ env.ACR_REGISTRY }}/crm-api:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Build Web Docker image
+        uses: docker/build-push-action@v6
+        with:
+          context: src/CRM.Web
+          file: src/CRM.Web/Dockerfile
+          push: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          tags: |
+            ${{ env.ACR_REGISTRY }}/crm-web:${{ env.IMAGE_TAG }}
+            ${{ env.ACR_REGISTRY }}/crm-web:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

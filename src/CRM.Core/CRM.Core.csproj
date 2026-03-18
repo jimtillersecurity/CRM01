@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>CRM.Core</RootNamespace>
+    <AssemblyName>CRM.Core</AssemblyName>
+  </PropertyGroup>
+
+</Project>

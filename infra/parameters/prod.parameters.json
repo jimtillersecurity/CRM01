@@ -1,0 +1,32 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentParameters.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "environmentName": {
+      "value": "prod"
+    },
+    "location": {
+      "value": "usgovvirginia"
+    },
+    "sqlAdminLogin": {
+      "value": "crmsqladmin"
+    },
+    "sqlAdminPassword": {
+      "reference": {
+        "keyVault": {
+          "id": "/subscriptions/<SUBSCRIPTION_ID>/resourceGroups/<RG_NAME>/providers/Microsoft.KeyVault/vaults/<KV_NAME>"
+        },
+        "secretName": "sql-admin-password"
+      }
+    },
+    "azureAdTenantId": {
+      "value": "<AZURE_AD_TENANT_ID>"
+    },
+    "azureAdClientId": {
+      "value": "<AZURE_AD_CLIENT_ID>"
+    },
+    "appName": {
+      "value": "crm"
+    }
+  }
+}
