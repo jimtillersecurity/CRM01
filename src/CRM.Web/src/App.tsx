@@ -10,9 +10,14 @@ import AuthProvider from './auth/AuthProvider';
 import AppLayout from './components/layout/AppLayout';
 import DashboardPage from './pages/DashboardPage';
 import LeadsPage from './pages/LeadsPage';
+import LeadDetailPage from './pages/LeadDetailPage';
 import ContactsPage from './pages/ContactsPage';
+import ContactDetailPage from './pages/ContactDetailPage';
 import AccountsPage from './pages/AccountsPage';
+import AccountDetailPage from './pages/AccountDetailPage';
 import OpportunitiesPage from './pages/OpportunitiesPage';
+import OpportunityDetailPage from './pages/OpportunityDetailPage';
+import ActivitiesPage from './pages/ActivitiesPage';
 import ReportsPage from './pages/ReportsPage';
 import AdminPage from './pages/AdminPage';
 import NotFoundPage from './pages/NotFoundPage';
@@ -34,13 +39,14 @@ function App() {
               <Route index element={<Navigate to="/dashboard" replace />} />
               <Route path="dashboard" element={<DashboardPage />} />
               <Route path="leads" element={<LeadsPage />} />
-              <Route path="leads/:id" element={<LeadsPage />} />
+              <Route path="leads/:id" element={<LeadDetailPage />} />
               <Route path="contacts" element={<ContactsPage />} />
-              <Route path="contacts/:id" element={<ContactsPage />} />
+              <Route path="contacts/:id" element={<ContactDetailPage />} />
               <Route path="accounts" element={<AccountsPage />} />
-              <Route path="accounts/:id" element={<AccountsPage />} />
+              <Route path="accounts/:id" element={<AccountDetailPage />} />
               <Route path="opportunities" element={<OpportunitiesPage />} />
-              <Route path="opportunities/:id" element={<OpportunitiesPage />} />
+              <Route path="opportunities/:id" element={<OpportunityDetailPage />} />
+              <Route path="activities" element={<ActivitiesPage />} />
               <Route path="reports" element={<ReportsPage />} />
               <Route path="admin/*" element={<AdminPage />} />
               <Route path="*" element={<NotFoundPage />} />
